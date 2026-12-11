@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyword Extractor | Document Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f2742;--navy2:#17375c;--blue:#2563eb;--blue-l:#e8f0fe;--bg:#f3f5f8;--card:#fff;--ink:#1b2735;--muted:#627286;--line:#dde3ea;--ok:#15803d;--err:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+.nav{background:var(--navy);color:#fff}
+.nav div{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:12px}
+.mark{width:32px;height:32px;border-radius:8px;background:var(--blue);display:grid;place-items:center}
+.nav b{font:600 1.1rem "IBM Plex Serif",serif;letter-spacing:.2px}
+.nav small{margin-left:auto;color:#9db4d1}
+.hero{background:linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;padding:38px 0 80px}
+.hero div{max-width:1200px;margin:0 auto;padding:0 24px}
+.hero h1{font:600 clamp(1.7rem,4vw,2.5rem)/1.2 "IBM Plex Serif",serif;margin:0 0 10px}
+.hero p{margin:0;color:#c3d3e8;max-width:70ch}
+.feats{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:18px;color:#dbe6f5;font-size:.9rem}
+.feats span::before{content:"\2713";color:#6ee7a8;margin-right:7px;font-weight:700}
+.wrap{max-width:1200px;margin:-52px auto 0;padding:0 24px 50px;display:grid;gap:22px;grid-template-columns:minmax(340px,5fr) 7fr;align-items:start}
+@media (max-width:960px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px rgba(15,39,66,.08)}
+.card>header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card h2{font:600 1.05rem "IBM Plex Sans",sans-serif;margin:0}
+.body{padding:20px 22px}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 22px;gap:4px}
+.tab{border:0;background:none;padding:12px 14px;font:500 .95rem inherit;font-family:inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--blue);border-color:var(--blue);font-weight:600}
+.drop{border:2px dashed #b8c4d4;background:#f8fafc;border-radius:10px;padding:34px 16px;text-align:center;cursor:pointer;color:var(--muted)}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--blue);background:var(--blue-l);outline:none}
+.drop svg{display:block;margin:0 auto 8px}
+.drop strong{display:block;color:var(--ink);font-size:1rem}
+.fileinfo{display:none;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-weight:500}
+.fileinfo.show{display:flex}
+.fileinfo button{margin-left:auto}
+textarea{width:100%;min-height:210px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit;color:var(--ink);background:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:.88rem;gap:8px;flex-wrap:wrap}
+.settings{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.settings h3{margin:0 0 12px;font-size:.95rem}
+label{display:block;font-weight:500;margin:14px 0 5px;font-size:.92rem}
+select,input[type=text],input[type=number]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hint{font-size:.84rem;color:var(--muted);margin-top:5px}
+:focus-visible{outline:3px solid #93b4f5;outline-offset:2px}
+.btn{font:600 1rem inherit;font-family:inherit;border:0;border-radius:8px;padding:12px 18px;cursor:pointer;background:var(--blue);color:#fff}
+.btn:hover{background:#1d4fd0}.btn:disabled{opacity:.65;cursor:wait}
+.btn.full{width:100%;margin-top:20px}
+.sm{font:500 .86rem inherit;font-family:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:6px 11px;cursor:pointer}
+.sm:hover{border-color:var(--blue);color:var(--blue)}
+.err{margin-top:12px;color:var(--err);font-weight:500}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--muted);padding:70px 20px}
+.empty svg{opacity:.45;margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:18px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fafbfd}
+.tile b{display:block;font:600 1.35rem "IBM Plex Serif",serif}
+.tile span{font-size:.82rem;color:var(--muted)}
+.src{color:var(--muted);font-size:.88rem;margin-bottom:12px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.tools input{max-width:230px}
+.tools .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th{background:#f3f6fa;text-align:left;padding:10px 12px;font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #edf0f4}
+tr:last-child td{border-bottom:0}
+td.r{color:var(--muted);width:46px}td.k{font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.meter{display:flex;align-items:center;gap:8px;min-width:130px}
+.meter i{flex:1;height:8px;background:#e6ebf2;border-radius:4px;overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--blue);border-radius:4px}
+.meter span{width:38px;text-align:right;font-size:.84rem;color:var(--muted)}
+.cloud{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:center;padding:26px 14px;border:1px solid var(--line);border-radius:8px;background:#fafbfd;line-height:1.25}
+.cloud span{font-weight:600}
+.note{font-size:.84rem;color:var(--muted);margin-top:14px}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 0 30px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="nav"><div>
+  <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="5"/><path d="M13 13l7 7M17 17l2-2"/></svg></span>
+  <b>Keyword Extractor</b><small>Document analysis tool</small>
+</div></div>
+
+<div class="hero"><div>
+  <h1>Find the key terms in any document</h1>
+  <p>Upload a report, paper or article, or paste your own text. Choose an extraction method, review ranked keywords with frequency and density, then export the results.</p>
+  <div class="feats"><span>PDF, DOCX and TXT files</span><span>4 extraction methods</span><span>Custom ignore list</span><span>Export to CSV and JSON</span></div>
+</div></div>
+
+<div class="wrap">
+  <!-- INPUT -->
+  <div class="card">
+    <header><h2>Document input</h2></header>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabUpload" aria-selected="true">Upload file</button>
+      <button class="tab" role="tab" id="tabPaste" aria-selected="false">Paste text</button>
+    </div>
+    <div class="body">
+      <div id="paneUpload">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+          <strong>Drag and drop your file here</strong>
+          or click to browse. PDF, DOCX or TXT, up to 10 MB.
+        </div>
+        <input type="file" id="file" accept=".pdf,.docx,.txt" hidden>
+        <div class="fileinfo" id="fileinfo"><span id="fname"></span><button class="sm" id="rmfile" type="button">Remove</button></div>
+      </div>
+      <div id="panePaste" hidden>
+        <textarea id="text" placeholder="Paste your text here. At least 20 words are needed." aria-label="Paste your text"></textarea>
+        <div class="row"><span id="wc">0 words</span><span><button class="sm" id="sample" type="button">Load sample text</button> <button class="sm" id="clear" type="button">Clear</button></span></div>
+      </div>
+
+      <div class="settings">
+        <h3>Extraction settings</h3>
+        <label for="method">Method</label>
+        <select id="method">
+          <option value="rake">RAKE - key phrases</option>
+          <option value="tfidf">TF-IDF - distinctive words</option>
+          <option value="frequency">Frequency - most used words</option>
+          <option value="ngrams">N-grams - repeated 2-3 word phrases</option>
+        </select>
+        <div class="hint" id="hint"></div>
+
+        <label for="n">Number of keywords: <b id="nv">20</b></label>
+        <input type="range" id="n" min="5" max="50" value="20">
+
+        <div class="two">
+          <div><label for="minlen">Minimum word length</label><input type="number" id="minlen" min="2" max="8" value="3"></div>
+          <div><label for="maxph">Max phrase words (RAKE)</label><input type="number" id="maxph" min="1" max="6" value="4"></div>
+        </div>
+
+        <label for="ignore">Words to ignore (optional)</label>
+        <input type="text" id="ignore" placeholder="e.g. figure, table, abstract">
+        <div class="hint">Separate words with commas.</div>
+
+        <button class="btn full" id="go">Extract keywords</button>
+        <div class="err" id="err" role="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card">
+    <header><h2>Results</h2><span class="hint" id="methodLabel" style="margin:0"></span></header>
+    <div class="body">
+      <div class="empty" id="empty">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#0f2742" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+        <div><b>No results yet</b></div>
+        Add a document on the left and press Extract keywords.
+      </div>
+
+      <div id="out" hidden>
+        <div class="src" id="src"></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="tabs" style="padding:0" role="tablist">
+          <button class="tab" role="tab" id="vTable" aria-selected="true">Table</button>
+          <button class="tab" role="tab" id="vCloud" aria-selected="false">Keyword cloud</button>
+        </div>
+        <div class="tools">
+          <input type="text" id="filter" placeholder="Filter keywords" aria-label="Filter keywords">
+          <div class="sp">
+            <button class="sm" id="copy">Copy</button>
+            <button class="sm" id="csv">CSV</button>
+            <button class="sm" id="json">JSON</button>
+          </div>
+        </div>
+        <div class="tbl" id="tableView"><table>
+          <thead><tr><th>#</th><th>Keyword</th><th style="text-align:right">Count</th><th style="text-align:right">Density</th><th>Relevance</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="cloud" id="cloudView" hidden></div>
+        <div class="note">Relevance is scaled so the top keyword is 100. Density is the share of all words in the document.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<footer>Keyword Extractor. Built with Python and Flask.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const hints = {
+  rake: "Finds multi-word key phrases. Best for reports, papers and articles.",
+  tfidf: "Highlights words that are concentrated in specific parts of the text, not just common.",
+  frequency: "Counts the most used single words after removing common words.",
+  ngrams: "Shows 2-3 word phrases that appear more than once. Works best on longer text."
+};
+const names = {rake:"RAKE", tfidf:"TF-IDF", frequency:"Frequency", ngrams:"N-grams"};
+const SAMPLE = "Climate change is one of the most serious challenges facing modern society. Rising global temperatures are increasing the frequency of extreme weather events, including floods, droughts and heatwaves. Renewable energy sources such as solar power and wind power can reduce carbon emissions and slow climate change. Governments are investing in energy storage, electric vehicles and public transport to lower greenhouse gas emissions. Researchers also study carbon capture technology and sustainable agriculture to protect food security. Cooperation between countries, businesses and communities is essential to achieve net zero emissions and build a resilient economy.";
+let mode = "upload", file = null, data = [], view = "table";
+
+function tabs(a, b, onA, onB){ a.onclick = () => { a.setAttribute("aria-selected", true); b.setAttribute("aria-selected", false); onA(); }; b.onclick = () => { b.setAttribute("aria-selected", true); a.setAttribute("aria-selected", false); onB(); }; }
+tabs($("tabUpload"), $("tabPaste"),
+  () => { mode = "upload"; $("paneUpload").hidden = false; $("panePaste").hidden = true; },
+  () => { mode = "paste"; $("paneUpload").hidden = true; $("panePaste").hidden = false; $("text").focus(); });
+tabs($("vTable"), $("vCloud"),
+  () => { view = "table"; $("tableView").hidden = false; $("cloudView").hidden = true; },
+  () => { view = "cloud"; $("tableView").hidden = true; $("cloudView").hidden = false; });
+
+$("hint").textContent = hints.rake;
+$("method").onchange = e => $("hint").textContent = hints[e.target.value];
+$("n").oninput = e => $("nv").textContent = e.target.value;
+
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
+["dragover","dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => pick(e.dataTransfer.files[0]));
+$("file").onchange = e => pick(e.target.files[0]);
+function pick(f){ if(!f) return; file = f; $("fname").textContent = f.name + " (" + (f.size/1024).toFixed(0) + " KB)"; $("fileinfo").classList.add("show"); }
+$("rmfile").onclick = () => { file = null; $("file").value = ""; $("fileinfo").classList.remove("show"); };
+
+const wc = () => { const t = $("text").value.trim(); $("wc").textContent = (t ? t.split(/\s+/).length : 0) + " words"; };
+$("text").oninput = wc;
+$("sample").onclick = () => { $("text").value = SAMPLE; wc(); };
+$("clear").onclick = () => { $("text").value = ""; wc(); };
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  const fd = new FormData();
+  if (mode === "upload") {
+    if (!file) { $("err").textContent = "Please choose a file first, or switch to Paste text."; return; }
+    fd.append("file", file);
+  } else {
+    if (!$("text").value.trim()) { $("err").textContent = "Please paste some text first."; return; }
+    fd.append("text", $("text").value);
+  }
+  fd.append("method", $("method").value);
+  fd.append("top_n", $("n").value);
+  fd.append("min_len", $("minlen").value);
+  fd.append("max_phrase", $("maxph").value);
+  fd.append("ignore", $("ignore").value);
+  $("go").disabled = true; $("go").innerHTML = '<span class="spin"></span>Analysing...';
+  try {
+    const res = await fetch("/api/extract", { method: "POST", body: fd });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Something went wrong.");
+    render(d);
+  } catch (e) { $("err").textContent = e.message; }
+  finally { $("go").disabled = false; $("go").textContent = "Extract keywords"; }
+};
+
+function render(d){
+  data = d.keywords;
+  $("empty").hidden = true; $("out").hidden = false;
+  $("methodLabel").textContent = "Method: " + names[d.stats.method];
+  $("src").textContent = "Source: " + d.stats.source;
+  const s = d.stats;
+  const items = [[s.words.toLocaleString(),"Words"],[s.unique_words.toLocaleString(),"Unique words"],[s.sentences.toLocaleString(),"Sentences"],[s.avg_sentence_length,"Words per sentence"],[s.reading_minutes+" min","Reading time"],[data.length,"Keywords found"]];
+  $("tiles").innerHTML = "";
+  items.forEach(([v,l]) => { const t = document.createElement("div"); t.className = "tile"; const b = document.createElement("b"); b.textContent = v; const sp = document.createElement("span"); sp.textContent = l; t.append(b, sp); $("tiles").append(t); });
+  $("filter").value = "";
+  draw("");
+}
+
+function draw(q){
+  const list = data.filter(k => k.keyword.includes(q.toLowerCase()));
+  const rows = $("rows"); rows.innerHTML = "";
+  list.forEach(k => {
+    const tr = document.createElement("tr");
+    const cells = [[k.rank,"r"],[k.keyword,"k"],[k.count,"n"],[k.density+"%","n"]];
+    cells.forEach(([v,c]) => { const td = document.createElement("td"); td.className = c; td.textContent = v; tr.append(td); });
+    const td = document.createElement("td");
+    td.innerHTML = '<div class="meter"><i><b style="width:' + k.score + '%"></b></i><span>' + Math.round(k.score) + '</span></div>';
+    tr.append(td); rows.append(tr);
+  });
+  if (!list.length) rows.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#627286;padding:22px">No matching keywords.</td></tr>';
+  const cloud = $("cloudView"); cloud.innerHTML = "";
+  const cols = ["#0f2742","#2563eb","#1d4ed8","#475569","#0e7490"];
+  list.forEach((k, i) => { const sp = document.createElement("span"); sp.textContent = k.keyword; sp.style.fontSize = (14 + k.score / 100 * 24) + "px"; sp.style.color = cols[i % cols.length]; sp.title = k.count + " occurrences"; cloud.append(sp); });
+}
+$("filter").oninput = e => draw(e.target.value);
+
+function save(name, content, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], {type})); a.download = name; a.click(); }
+$("copy").onclick = async () => { await navigator.clipboard.writeText(data.map(k => k.keyword).join(", ")); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy", 1500); };
+$("csv").onclick = () => save("keywords.csv", ["rank,keyword,count,density_percent,relevance", ...data.map(k => [k.rank,'"'+k.keyword.replace(/"/g,'""')+'"',k.count,k.density,k.score].join(","))].join("\n"), "text/csv");
+$("json").onclick = () => save("keywords.json", JSON.stringify(data, null, 2), "application/json");
+</script>
+</body>
+</html>
